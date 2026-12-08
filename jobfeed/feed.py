@@ -1,7 +1,14 @@
-"""Tiny job feed for freshers. Read data/jobs.json, clean it, and filter it."""
+"""Tiny job feed for freshers. Read the public jobs data, clean it, and filter it."""
 import json
 import re
 from pathlib import Path
+
+DEFAULT_DATA_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "public"
+    / "data"
+    / "jobs.json"
+)
 
 CITY_ALIASES = {
     "bangalore": "Bengaluru",
@@ -13,7 +20,7 @@ CITY_ALIASES = {
 
 def load(path=None):
     if path is None:
-        path = Path(__file__).resolve().parent.parent / "data" / "jobs.json"
+        path = DEFAULT_DATA_PATH
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 

@@ -1,4 +1,7 @@
-from jobfeed.feed import normalize_city, min_years, is_fresher, dedupe
+from jobfeed.feed import normalize_city, min_years, is_fresher, dedupe, load
+
+def test_load_reads_default_jobs_file():
+    assert load()
 
 def test_city_aliases_ignore_case():
     assert normalize_city("bangalore") == "Bengaluru"
