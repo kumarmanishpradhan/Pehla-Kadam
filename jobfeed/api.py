@@ -1,43 +1,42 @@
-"""HTTP interface for searching the job feed."""
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+"""FastAPI application for the job feed and its frontend."""
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
-import json
 
-from jobfeed.feed import load, search
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+
+from jobfeed.feed import DEFAULT_DATA_PATH, load, search
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PUBLIC_ROOT = PROJECT_ROOT / "public"
+
+app = FastAPI(title="Pehla Kadam Job Feed")
 
 
-class JobFeedHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(PROJECT_ROOT), **kwargs)
+@app.get("/jobs")
+def get_jobs(
+    city: str | None = None,
+    q: str | None = None,
+    fresher_only: bool = True,
+):
+    return search(
+        load(),
+        city=city,
+        role_contains=q,
+        fresher_only=fresher_only,
+    )
 
-    def do_GET(self):
-        request = urlsplit(self.path)
-        if request.path != "/jobs":
-            return super().do_GET()
 
-        params = parse_qs(request.query)
-        fresher_only = params.get("fresher_only", ["true"])[0].casefold() not in {
-            "false",
-            "0",
-            "no",
-        }
-        results = search(
-            load(),
-            city=params.get("city", [None])[0],
-            role_contains=params.get("q", [None])[0],
-            fresher_only=fresher_only,
-        )
-        response = json.dumps(results).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(response)))
-        self.end_headers()
-        self.wfile.write(response)
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(PUBLIC_ROOT / "index.html")
+
+
+@app.get("/data/jobs.json", include_in_schema=False)
+def jobs_data():
+    return FileResponse(DEFAULT_DATA_PATH)
 
 
 if __name__ == "__main__":
-    print("Serving job feed at http://localhost:8000")
-    ThreadingHTTPServer(("0.0.0.0", 8000), JobFeedHandler).serve_forever()
+    import uvicorn
+
+    uvicorn.run("jobfeed.api:app", host="0.0.0.0", port=8000)
